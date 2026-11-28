@@ -125,7 +125,7 @@ function TripSheet({ open, creating, onClose, onSave }: { open: boolean; creatin
   return (
     <Sheet open={open} onClose={onClose} title={creating ? '新建旅行团' : '团信息'} footer={<><Button variant="secondary" size="lg" onClick={onClose}>取消</Button><Button size="lg" className="flex-1" disabled={bad} onClick={() => onSave(f, leader.trim())}>{creating ? '创建' : '保存'}</Button></>}>
       <div className="grid grid-cols-2 gap-3">
-        {creating && <div className="col-span-2 rounded-xl bg-amber-50 p-3 text-[12px] text-amber-800">新建会替换本机当前的演示团（可随时「重置演示数据」恢复）。</div>}
+        {creating && <div className="col-span-2 rounded-xl border border-line bg-slate-50 p-3 text-[12px] text-slate-700">新建会替换本机当前的演示团（可随时「重置演示数据」恢复）。</div>}
         <Field label="团名" className="col-span-2"><input className={inputCls} value={f.name} placeholder="如：302 宿舍毕业旅行" onChange={e => setF({ ...f, name: e.target.value })} /></Field>
         {creating && <Field label="你的名字（团长）" className="col-span-2"><input className={inputCls} value={leader} onChange={e => setLeader(e.target.value)} /></Field>}
         <Field label="主要出发城市"><select className={inputCls} value={f.originId} onChange={e => setF({ ...f, originId: e.target.value })}>{CITIES.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>

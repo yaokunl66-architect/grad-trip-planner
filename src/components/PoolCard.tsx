@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Landmark, Settings2, BellRing, Check, TrendingDown, TrendingUp } from 'lucide-react'
 import { useApp, copyText, log, uid } from '../store'
-import { Card, CardHead, Button, Avatar, Sheet, Field, Bar, inputCls, yuan, useToast, cx } from './ui'
+import { Card, CardHead, Button, Avatar, Sheet, Field, Bar, Callout, inputCls, yuan, useToast, cx } from './ui'
 import { poolStats } from '../utils/pool'
 import { track } from '../utils/track'
 
@@ -29,7 +29,7 @@ export default function PoolCard({ compact }: { compact?: boolean }) {
     </Card>
   )
 
-  const remind = `💰 资金池提醒：每人 ¥${st.perPerson}，交给 ${name(st.keeperId)}。\n还差：${st.unpaid.map(u => `${name(u.id)} ¥${u.lack}`).join('、')}\n当前余额 ¥${st.balance}，已从池里支出 ¥${st.spentFromPool}。`
+  const remind = `【资金池提醒】：每人 ¥${st.perPerson}，交给 ${name(st.keeperId)}。\n还差：${st.unpaid.map(u => `${name(u.id)} ¥${u.lack}`).join('、')}\n当前余额 ¥${st.balance}，已从池里支出 ¥${st.spentFromPool}。`
   return (
     <Card>
       <CardHead icon={<Landmark size={18} />} title="公共资金池" sub={`每人 ${yuan(st.perPerson)} · 保管人 ${name(st.keeperId)} · 只记账不经手资金`} action={canManage && <Button size="sm" variant="ghost" onClick={() => setSetup(true)}><Settings2 size={14} />设置</Button>} />
@@ -46,14 +46,10 @@ export default function PoolCard({ compact }: { compact?: boolean }) {
         <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted"><span className="inline-flex items-center gap-1"><i className="h-2 w-2 rounded-sm bg-[#f47230]" />已支出</span><span className="inline-flex items-center gap-1"><i className="h-2 w-2 rounded-sm bg-[#257de0]" />余额</span><span className="inline-flex items-center gap-1"><i className="h-2 w-2 rounded-sm bg-slate-200" />未交</span></div>
       </div>
 
-      <div className={cx('mt-4 flex items-start gap-2.5 rounded-xl p-3 text-[13px]', st.projected < 0 ? 'bg-amber-50 text-amber-900' : 'bg-emerald-50 text-emerald-900')}>
-        {st.projected < 0 ? <TrendingDown size={17} className="mt-0.5 shrink-0" /> : <TrendingUp size={17} className="mt-0.5 shrink-0" />}
-        <div>
-          <b>预测：</b>按预算拼图，剩余还要花约 {yuan(Math.round(st.remainingNeed))}。
-          {st.projected < 0 ? <>全员交齐后仍差 <b className="num">{yuan(Math.round(-st.projected))}</b>，建议每人追加 <b className="num">{yuan(Math.ceil(-st.perHead / 10) * 10)}</b>。</> : <>全员交齐后预计结余 <b className="num">{yuan(Math.round(st.projected))}</b>，每人约退 <b className="num">{yuan(Math.floor(st.perHead))}</b>。</>}
-          {!compact && st.projected < 0 && canManage && <button className="ml-1 font-medium text-brand-700 underline-offset-2 hover:underline" onClick={() => { const add = Math.ceil(-st.perHead / 10) * 10; up(x => { x.pool!.perPerson += add; log(x, 'trip', `发起资金池追加：每人 +¥${add}`) }); track('pool_topup', { add }); toast(`已发起追加，每人 +¥${add}`) }}>发起追加</button>}
-        </div>
-      </div>
+      <Callout className="mt-4" tone={st.projected < 0 ? 'warn' : 'good'} icon={st.projected < 0 ? <TrendingDown /> : <TrendingUp />} title={st.projected < 0 ? `预计缺口 ${yuan(Math.round(-st.projected))}` : `预计结余 ${yuan(Math.round(st.projected))}`}
+        action={!compact && st.projected < 0 && canManage && <Button size="sm" variant="secondary" onClick={() => { const add = Math.ceil(-st.perHead / 10) * 10; up(x => { x.pool!.perPerson += add; log(x, 'trip', `发起资金池追加：每人 +¥${add}`) }); track('pool_topup', { add }); toast(`已发起追加，每人 +¥${add}`) }}>发起追加</Button>}>
+        按预算拼图，剩余还要花约 {yuan(Math.round(st.remainingNeed))}；{st.projected < 0 ? <>全员交齐后建议每人追加 <b className="num">{yuan(Math.ceil(-st.perHead / 10) * 10)}</b>。</> : <>全员交齐后每人约退 <b className="num">{yuan(Math.floor(st.perHead))}</b>。</>}
+      </Callout>
 
       {!compact && (
         <div className="mt-4">
@@ -63,12 +59,12 @@ export default function PoolCard({ compact }: { compact?: boolean }) {
               <li key={b.id} className="flex items-center gap-2 text-[12.5px]">
                 <Avatar m={m} size={24} />
                 <div className="min-w-0 flex-1"><div className="truncate text-slate-700">{m.name}</div><Bar value={b.paid / st.perPerson} h="h-1" color={ok ? 'bg-brand-500' : 'bg-amber-400'} /></div>
-                {ok ? <Check size={14} className="shrink-0 text-brand-600" /> : canManage ? <button className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-700 hover:bg-brand-50 hover:text-brand-700" onClick={() => { const lack = st.perPerson - b.paid; up(x => { x.expenses.unshift({ id: uid(), title: `${m.name} 交入资金池`, payerId: m.id, amount: lack, category: '资金池', participants: [st.keeperId], kind: 'deposit', day: -1, ts: Date.now() }); log(x, 'expense', `${m.name} 交入资金池 ¥${lack}`) }); track('pool_deposit'); toast(`已记录 ${m.name} 交款 ¥${lack}`) }}>已交</button> : <span className="num shrink-0 text-[11px] text-amber-700">差{b.paid ? st.perPerson - b.paid : st.perPerson}</span>}
+                {ok ? <Check size={14} className="shrink-0 text-brand-600" /> : canManage ? <button className="shrink-0 rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-700 hover:bg-brand-50 hover:text-brand-700" onClick={() => { const lack = st.perPerson - b.paid; up(x => { x.expenses.unshift({ id: 'd' + uid(), title: `${m.name} 存入资金池`, payerId: m.id, amount: lack, category: '资金池', participants: [st.keeperId], kind: 'deposit', day: -1, ts: Date.now(), createdBy: x.currentId, note: `${name(x.currentId)} 确认已收到` }); log(x, 'expense', `${m.name} 存入资金池 ¥${lack}`) }); track('pool_deposit'); toast(`已记录 ${m.name} 交款 ¥${lack}`) }}>已交</button> : <span className="num shrink-0 text-[11px] text-amber-700">差{b.paid ? st.perPerson - b.paid : st.perPerson}</span>}
               </li>
             ) })}
           </ul>
           {st.unpaid.length > 0 && <Button variant="secondary" size="sm" className="mt-3" onClick={async () => { if (await copyText(remind)) { track('pool_remind'); toast('催款文案已复制') } }}><BellRing size={14} />复制催交文案</Button>}
-          <p className="mt-3 text-[11px] leading-relaxed text-muted">结束时，「最简结算」会把资金池结余退款、个人垫付报销和追加款一起算进最少转账清单。行程中途结算等于提前解散资金池，建议回来后再结。</p>
+          
         </div>
       )}
       <PoolSetup open={setup} onClose={() => setSetup(false)} />

@@ -251,3 +251,38 @@ export function StackedBars({ groups, keys, height = 220 }: { groups: { label: s
     </div>
   )
 }
+
+/* ---------- 桑基图：资金流向（出资人 → 资金池 → 用途 / 结余） ---------- */
+export interface SankeyNode { id: string; label: string; value: number; color: string; sub?: string }
+export function Sankey({ left, center, right, height }: { left: SankeyNode[]; center: SankeyNode; right: SankeyNode[]; height?: number }) {
+  const [ref, w] = useWidth<HTMLDivElement>()
+  const [hi, setHi] = useState<string | null>(null)
+  const H = height ?? Math.max(240, Math.max(left.length, right.length) * 36 + 24)
+  const total = Math.max(center.value, left.reduce((a, n) => a + n.value, 0), right.reduce((a, n) => a + n.value, 0), 1)
+  const gap = 6, nodeW = 10, labelW = w < 520 ? 74 : 120
+  // 统一比例：同一条流在两端粗细一致
+  const k = (H - gap * Math.max(0, Math.max(left.length, right.length) - 1)) / total
+  const col = (nodes: SankeyNode[]) => {
+    const tot = nodes.reduce((a, n) => a + Math.max(2, n.value * k), 0) + gap * (nodes.length - 1)
+    let y = (H - tot) / 2
+    return nodes.map(n => { const h = Math.max(2, n.value * k); const r = { ...n, y, h }; y += h + gap; return r })
+  }
+  const L = col(left), R = col(right)
+  const cx = w / 2 - nodeW / 2, lx = labelW, rx = w - labelW - nodeW
+  const cH = center.value * k, cY = (H - cH) / 2
+  let inY = cY, outY = cY
+  const band = (x0: number, y0: number, h0: number, x1: number, y1: number, h1: number) => { const m = (x0 + x1) / 2; return `M${x0},${y0} C${m},${y0} ${m},${y1} ${x1},${y1} L${x1},${y1 + h1} C${m},${y1 + h1} ${m},${y0 + h0} ${x0},${y0 + h0} Z` }
+  const scaleC = k
+  return (
+    <div ref={ref} className="relative">
+      {w > 0 && <svg width={w} height={H} role="img" aria-label="资金流向图">
+        {L.map(n => { const hIn = n.value * scaleC; const d = band(lx + nodeW, n.y, n.h, cx, inY, hIn); inY += hIn; return <path key={'l' + n.id} d={d} fill={n.color} opacity={hi && hi !== n.id ? 0.08 : 0.28} onMouseEnter={() => setHi(n.id)} onMouseLeave={() => setHi(null)} /> })}
+        {R.map(n => { const hOut = n.value * scaleC; const d = band(cx + nodeW, outY, hOut, rx, n.y, n.h); outY += hOut; return <path key={'r' + n.id} d={d} fill={n.color} opacity={hi && hi !== n.id ? 0.08 : 0.32} onMouseEnter={() => setHi(n.id)} onMouseLeave={() => setHi(null)} /> })}
+        {L.map(n => <g key={'ln' + n.id}><rect x={lx} y={n.y} width={nodeW} height={n.h} rx="2" fill={n.color} /><text x={lx - 8} y={n.y + n.h / 2 - 1} textAnchor="end" fontSize="12" fill="#344054">{n.label}</text><text x={lx - 8} y={n.y + n.h / 2 + 12} textAnchor="end" fontSize="11" fill={MUTED}>¥{Math.round(n.value).toLocaleString()}</text></g>)}
+        <rect x={cx} y={cY} width={nodeW} height={cH} rx="2" fill={center.color} />
+        <text x={cx + nodeW / 2} y={Math.max(12, cY - 8)} textAnchor="middle" fontSize="12" fontWeight="600" fill="#101828">{center.label} ¥{Math.round(center.value).toLocaleString()}</text>
+        {R.map(n => <g key={'rn' + n.id}><rect x={rx} y={n.y} width={nodeW} height={n.h} rx="2" fill={n.color} /><text x={rx + nodeW + 8} y={n.y + n.h / 2 - 1} fontSize="12" fill="#344054">{n.label}</text><text x={rx + nodeW + 8} y={n.y + n.h / 2 + 12} fontSize="11" fill={MUTED}>¥{Math.round(n.value).toLocaleString()}{n.sub ? ` · ${n.sub}` : ''}</text></g>)}
+      </svg>}
+    </div>
+  )
+}

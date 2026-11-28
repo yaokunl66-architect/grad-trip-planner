@@ -48,7 +48,7 @@ export function todos(s: State): Todo[] {
   const unclaimed = s.tasks.filter(t => !t.assigneeId && !t.done).length
   if (unclaimed) out.push({ id: 'claim', title: `认领准备任务`, desc: `还有 ${unclaimed} 项没人负责`, page: 'trip', kind: 'claim' })
   if (s.pool?.enabled) {
-    const paid = s.expenses.filter(e => e.kind === 'deposit' && e.payerId === me.id).reduce((a, e) => a + e.amount, 0)
+    const paid = s.expenses.filter(e => e.kind === 'deposit' && !e.voided && e.payerId === me.id).reduce((a, e) => a + e.amount, 0)
     const keeper = s.members.find(m => m.id === s.pool!.keeperId)?.name
     if (paid < s.pool.perPerson) out.push({ id: 'deposit', title: `交资金池 ¥${s.pool.perPerson - paid}`, desc: `转给保管人 ${keeper}，统一支付吃饭门票`, page: 'ledger', kind: 'deposit' })
   }

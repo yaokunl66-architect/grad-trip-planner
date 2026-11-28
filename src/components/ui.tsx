@@ -14,7 +14,7 @@ export function CardHead({ title, sub, icon, action, className }: { title: React
   return (
     <div className={cx('mb-4 flex items-start justify-between gap-3', className)}>
       <div className="min-w-0">
-        <h3 className="flex items-center gap-2 text-[15px] font-semibold text-ink">{icon && <span className="text-brand-600">{icon}</span>}{title}</h3>
+        <h3 className="flex items-center gap-2 text-[15px] font-semibold tracking-tight text-ink">{icon && <span className="text-slate-400 [&>svg]:h-[17px] [&>svg]:w-[17px]">{icon}</span>}{title}</h3>
         {sub && <p className="mt-0.5 text-[13px] text-muted">{sub}</p>}
       </div>
       {action && <div className="shrink-0">{action}</div>}
@@ -176,3 +176,37 @@ export function ago(ts: number) {
   if (h < 24) return `${h} 小时前`
   return `${Math.round(h / 24)} 天前`
 }
+
+/* ---------- Tabs（下划线式，页面内分区） ---------- */
+export function Tabs<T extends string>({ value, onChange, items }: { value: T; onChange: (v: T) => void; items: { value: T; label: ReactNode; count?: number }[] }) {
+  return (
+    <div className="no-scrollbar -mx-4 mb-5 overflow-x-auto border-b border-line px-4 sm:mx-0 sm:px-0">
+      <div className="flex gap-6">
+        {items.map(it => (
+          <button key={it.value} onClick={() => onChange(it.value)} className={cx('relative flex h-10 shrink-0 items-center gap-1.5 text-sm font-medium transition-colors', value === it.value ? 'text-ink' : 'text-muted hover:text-ink')}>
+            {it.label}{it.count != null && <span className={cx('num rounded-full px-1.5 text-[11px]', value === it.value ? 'bg-ink text-white' : 'bg-slate-100 text-slate-500')}>{it.count}</span>}
+            {value === it.value && <span className="absolute inset-x-0 -bottom-px h-0.5 rounded-full bg-ink" />}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/* ---------- Callout（统一的提示条：中性底 + 语义色竖线） ---------- */
+export function Callout({ tone = 'info', icon, title, children, action, className }: { tone?: 'info' | 'warn' | 'good' | 'bad'; icon?: ReactNode; title?: ReactNode; children?: ReactNode; action?: ReactNode; className?: string }) {
+  const bar = { info: 'bg-sky-500', warn: 'bg-amber-500', good: 'bg-emerald-500', bad: 'bg-rose-500' }[tone]
+  const ic = { info: 'text-sky-600', warn: 'text-amber-600', good: 'text-emerald-600', bad: 'text-rose-600' }[tone]
+  return (
+    <div className={cx('relative flex items-start gap-3 overflow-hidden rounded-xl border border-line bg-slate-50/70 py-3 pl-4 pr-3 text-[13px] leading-relaxed text-slate-700', className)}>
+      <span className={cx('absolute inset-y-0 left-0 w-[3px]', bar)} />
+      {icon && <span className={cx('mt-0.5 shrink-0 [&>svg]:h-4 [&>svg]:w-4', ic)}>{icon}</span>}
+      <div className="min-w-0 flex-1">{title && <div className="font-semibold text-ink">{title}</div>}{children}</div>
+      {action && <div className="shrink-0 self-center">{action}</div>}
+    </div>
+  )
+}
+
+/* ---------- 表格样式 ---------- */
+export const th = 'px-3 py-2.5 text-left text-[12px] font-medium text-muted whitespace-nowrap'
+export const td = 'px-3 py-3 text-[13px] text-slate-700 align-middle'

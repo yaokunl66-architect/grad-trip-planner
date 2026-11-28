@@ -29,11 +29,19 @@ export interface Dest {
 
 export interface Item { id: string; day: number; time: string; place: string; activity: string; cost: number; lat?: number; lng?: number; poiId?: string }
 /**
- * kind: expense 消费 / transfer 结算转账 / deposit 交入资金池（成员 → 保管人）
- * fromPool: 这笔消费由资金池支付（payerId 记为保管人）
- * day: -1 行前，0..n-1 行程第几天（用于折线图）
+ * kind:
+ *   expense  消费：payerId 实际付款人；fromPool=true 表示用的是资金池的钱（payerId 即「经手人」）
+ *   deposit  存入资金池：payerId 出资人 → participants[0] 收款保管人
+ *   handover 资金池内部划拨：payerId 交出方 → participants[0] 接收方（钱仍属资金池，只是换人保管）
+ *   transfer 结算转账：payerId → participants[0]
+ * day: -1 行前，0..n-1 行程第几天
+ * createdBy 记账人；note 用途说明；voided 作废信息（只作废、不删除，保证可追溯）
  */
-export interface Expense { id: string; title: string; payerId: string; amount: number; category: string; participants: string[]; kind?: 'expense' | 'transfer' | 'deposit'; fromPool?: boolean; day?: number; ts?: number }
+export interface Expense {
+  id: string; title: string; payerId: string; amount: number; category: string; participants: string[]
+  kind?: 'expense' | 'transfer' | 'deposit' | 'handover'; fromPool?: boolean; day?: number; ts?: number
+  createdBy?: string; note?: string; voided?: { by: string; ts: number; reason: string }
+}
 export interface Pool { enabled: boolean; keeperId: string; perPerson: number }
 export interface Task { id: string; title: string; assigneeId: string | null; done: boolean; due?: string }
 export type ActivityKind = 'join' | 'vote' | 'lock' | 'rsvp' | 'expense' | 'transfer' | 'task' | 'trip'

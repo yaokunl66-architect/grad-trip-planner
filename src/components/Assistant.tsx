@@ -96,7 +96,7 @@ export default function Assistant() {
       <div className="anim-fade absolute inset-0 bg-slate-900/30 sm:bg-transparent" onClick={() => setOpen(false)} />
       <div className="anim-rise relative flex h-[88dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-line bg-white shadow-pop sm:h-auto sm:w-[420px] sm:rounded-3xl">
         <div className="flex items-center gap-3 border-b border-line px-4 py-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-sky-500 text-white"><Sparkles size={18} /></div>
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-ink text-white"><Sparkles size={17} /></div>
           <div className="min-w-0 flex-1">
             <div className="text-[15px] font-semibold text-ink">旅行小助手</div>
             <div className="flex items-center gap-2 text-[11px] text-muted">
@@ -147,7 +147,7 @@ export default function Assistant() {
   return (
     <>
       {!open && (
-        <button onClick={() => { setOpen(true); track('ai_open') }} className="fixed bottom-[76px] right-4 z-40 flex h-12 items-center gap-2 rounded-full bg-gradient-to-br from-brand-600 to-sky-600 pl-3.5 pr-4 text-sm font-semibold text-white shadow-pop transition hover:brightness-110 lg:bottom-6 lg:right-6" aria-label="打开 AI 小助手">
+        <button onClick={() => { setOpen(true); track('ai_open') }} className="fixed bottom-[76px] right-4 z-40 flex h-12 items-center gap-2 rounded-full bg-ink pl-3.5 pr-4 text-sm font-medium text-white shadow-pop transition hover:bg-slate-800 lg:bottom-6 lg:right-6" aria-label="打开 AI 小助手">
           <Sparkles size={18} />问 AI
         </button>
       )}

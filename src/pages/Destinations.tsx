@@ -3,7 +3,7 @@ import { Sparkles, Lock, Unlock, ThumbsUp, ChevronRight, CalendarDays, Wallet, U
 import type { State } from '../types'
 import { useApp, log } from '../store'
 import { useNav } from '../nav'
-import { Card, CardHead, Button, Badge, AvatarStack, Segmented, PageHead, Bar, yuan, useToast, cx } from '../components/ui'
+import { Card, CardHead, Button, Badge, AvatarStack, Segmented, PageHead, Bar, Callout, yuan, useToast, cx } from '../components/ui'
 import Cover from '../components/Cover'
 import { DESTS, dest } from '../data/destinations'
 import { makeItems } from '../data/mock'
@@ -87,8 +87,7 @@ function Compare() {
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1"><h2 className="text-xl font-semibold text-ink">{top.dest.name}</h2><span className="num text-sm text-muted">综合 {(top.score * 100).toFixed(0)} 分 · {top.dest.days} 天</span></div>
               <ul className="mt-3 space-y-1.5 text-[13px] text-slate-700">{top.reasons.map(r => <li key={r} className="flex gap-2"><Check size={15} className="mt-0.5 shrink-0 text-brand-600" />{r}</li>)}</ul>
               {top.overBudget.length > 0 && budgetPick && budgetPick.dest.id !== top.dest.id && (
-                <div className="mt-3 flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-[13px] text-amber-800"><Scale size={16} className="mt-0.5 shrink-0" />
-                  <span>取舍提示：有 {top.overBudget.length} 人预算偏紧。如果优先照顾预算，<b>{budgetPick.dest.name}</b> 全员都在预算内（综合 {(budgetPick.score * 100).toFixed(0)} 分）。</span></div>
+                <Callout className="mt-3" tone="warn" icon={<Scale />} title="取舍提示">有 {top.overBudget.length} 人预算偏紧。如果优先照顾预算，<b>{budgetPick.dest.name}</b> 全员都在预算内（综合 {(budgetPick.score * 100).toFixed(0)} 分）。</Callout>
               )}
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 <Button disabled={!isLeader} onClick={() => { lock(top.dest.id, top.window?.start ?? s.startDate, true); toast(`已定案：${top.dest.name}`); go('trip') }}><ThumbsUp size={15} />采纳推荐并定案</Button>
@@ -170,7 +169,7 @@ function Align() {
     <div className="grid gap-5 lg:grid-cols-2">
       <Card>
         <CardHead icon={<CalendarDays size={18} />} title="档期热力图" sub={`颜色越深，当天能去的人越多；框内为「${d.name} ${d.days} 天」全员到齐最多的档期`} />
-        {win && <div className="mb-4 flex items-center gap-3 rounded-xl bg-brand-50 p-3"><Users size={18} className="shrink-0 text-brand-600" /><div className="text-[13px] text-brand-800">最佳档期 <b>{mmdd(win.start)}–{mmdd(win.end)}</b>，{win.ids.length}/{n} 人全程可去{win.ids.length < n && `；${s.members.filter(m => !win.ids.includes(m.id)).map(m => m.name).join('、')} 有冲突`}</div></div>}
+        {win && <Callout className="mb-4" tone={win.ids.length === n ? 'good' : 'info'} icon={<Users />}>最佳档期 <b>{mmdd(win.start)}–{mmdd(win.end)}</b>，{win.ids.length}/{n} 人全程可去{win.ids.length < n && `；${s.members.filter(m => !win.ids.includes(m.id)).map(m => m.name).join('、')} 有冲突`}</Callout>}
         <div className="grid grid-cols-7 gap-1.5 text-center text-[11px] text-muted">{['一', '二', '三', '四', '五', '六', '日'].map(w => <div key={w}>{w}</div>)}</div>
         <div className="mt-1.5 grid grid-cols-7 gap-1.5">
           {Array.from({ length: lead }).map((_, i) => <div key={'p' + i} />)}
@@ -189,10 +188,10 @@ function Align() {
 
       <Card>
         <CardHead icon={<Wallet size={18} />} title="预算交集" sub="匿名展示：只有你自己的预算会标出名字" />
-        <div className={cx('mb-4 rounded-xl p-3 text-[13px]', b.full ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800')}>
+        <Callout className="mb-4" tone={b.full ? 'good' : 'warn'} icon={<Wallet />}>
           推荐人均预算 <b className="num">¥{b.lo.toLocaleString()} – ¥{b.hi.toLocaleString()}</b>，覆盖 {b.inIds.length}/{n} 人
           {b.outIds.length > 0 && (isLeader ? `；建议私下沟通：${s.members.filter(m => b.outIds.includes(m.id)).map(m => m.name).join('、')}` : `；有 ${b.outIds.length} 人的预算在区间外`)}
-        </div>
+        </Callout>
         <div className="space-y-2.5">
           {[...s.members].sort((x, y) => x.budgetMin - y.budgetMin).map((m, i) => {
             const out = b.outIds.includes(m.id), mine = m.id === me

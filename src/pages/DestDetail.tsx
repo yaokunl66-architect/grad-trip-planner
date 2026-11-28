@@ -116,7 +116,7 @@ export default function DestDetail({ id }: { id: string }) {
           <Card>
             <div id="sec-transport" className="scroll-mt-32" />
             <CardHead icon={<TrainFront size={18} />} title={`交通比价 · ${from.name} → ${d.name}`} sub={`单程参考价 · ${mmdd(start)} 出发`} />
-            {options.length === 0 ? <div className="rounded-xl bg-slate-50 p-4 text-[13px] text-muted">本地出发，无需大交通 🎉</div> : (
+            {options.length === 0 ? <div className="rounded-xl bg-slate-50 p-4 text-[13px] text-muted">本地出发，无需大交通</div> : (
               <div className="space-y-2.5">
                 {options.map(o => {
                   const cheapest = o.price === Math.min(...options.map(x => x.price)), fastest = o.hours === Math.min(...options.map(x => x.hours)), rec = pick === o
@@ -185,7 +185,7 @@ export default function DestDetail({ id }: { id: string }) {
             <div id="sec-tips" className="scroll-mt-32" />
             <CardHead icon={<Lightbulb size={18} />} title="近况与贴士" sub="编辑整理 · 出行前请以官方信息为准" />
             <ul className="space-y-3">
-              {d.tips.map(t => <li key={t.title} className="rounded-xl bg-amber-50/60 p-3"><div className="text-[13px] font-semibold text-ink">{t.title}</div><div className="mt-0.5 text-[13px] leading-relaxed text-slate-600">{t.body}</div></li>)}
+              {d.tips.map(t => <li key={t.title} className="border-l-2 border-amber-400 pl-3"><div className="text-[13px] font-semibold text-ink">{t.title}</div><div className="mt-0.5 text-[13px] leading-relaxed text-slate-600">{t.body}</div></li>)}
             </ul>
             <div className="mt-3 text-[12px] text-muted">最佳季节：{d.bestSeason}</div>
           </Card>

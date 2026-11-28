@@ -230,7 +230,7 @@ function Prep() {
           <ul className="divide-y divide-line">
             {list.map(t => { const a = s.members.find(m => m.id === t.assigneeId); return (
               <li key={t.id} className="group flex items-center gap-3 py-3">
-                <button aria-label={t.done ? '标记未完成' : '标记完成'} onClick={() => set(t.id, k => { k.done = !k.done }, t.done ? undefined : '任务完成 🎉')} className="shrink-0">
+                <button aria-label={t.done ? '标记未完成' : '标记完成'} onClick={() => set(t.id, k => { k.done = !k.done }, t.done ? undefined : '任务已完成')} className="shrink-0">
                   {t.done ? <CheckCircle2 size={22} className="text-brand-600" /> : <Circle size={22} className="text-slate-300 hover:text-brand-400" />}
                 </button>
                 <div className="min-w-0 flex-1">
@@ -263,7 +263,7 @@ function Prep() {
           <CardHead icon={<Sparkles size={18} />} title="智能建议" sub={`根据${d.name}的景点规则生成`} />
           {suggestions.length ? (
             <ul className="space-y-2">{suggestions.map(t => <li key={t} className="flex items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2.5 text-[13px]"><span className="text-slate-700">{t}</span><Button size="sm" variant="secondary" onClick={() => { add(t); toast('已加入准备清单') }}><Plus size={13} />加入</Button></li>)}</ul>
-          ) : <div className="text-[13px] text-muted">需要预约的景点都已加入清单 ✓</div>}
+          ) : <div className="text-[13px] text-muted">需要预约的景点都已加入清单</div>}
         </Card>
         <Card>
           <CardHead title="分工概览" />

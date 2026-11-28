@@ -21,7 +21,7 @@
 }
 
 html { -webkit-text-size-adjust: 100%; }
-body { background: var(--color-canvas); color: var(--color-ink); -webkit-font-smoothing: antialiased; font-feature-settings: "tnum" 0; }
+body { background: var(--color-canvas); color: var(--color-ink); -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; letter-spacing: -0.003em; }
 .num { font-variant-numeric: tabular-nums; }
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }

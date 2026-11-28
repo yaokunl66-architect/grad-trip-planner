@@ -8,6 +8,7 @@ export function balances(members: Member[], expenses: Expense[]): Balance[] {
   const paid: Record<string, number> = {}, owed: Record<string, number> = {}
   members.forEach(m => { paid[m.id] = 0; owed[m.id] = 0 })
   for (const e of expenses) {
+    if (e.voided) continue
     const ps = e.participants.filter(p => p in owed)
     if (!ps.length) continue
     const total = cents(e.amount), base = Math.floor(total / ps.length), rem = total - base * ps.length

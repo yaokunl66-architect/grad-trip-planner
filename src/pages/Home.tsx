@@ -1,7 +1,7 @@
 import { Landmark, CalendarCheck2, Vote, CheckSquare, HandCoins, Flag, BellRing, ListTodo, ChevronRight, UserPlus, CircleCheck, Circle, Activity as ActivityIcon, CloudSun, PieChart, Info, ArrowRight, MapPin } from 'lucide-react'
 import { useApp, copyText, log } from '../store'
 import { useNav } from '../nav'
-import { Card, CardHead, Button, AvatarStack, Avatar, Bar, Stat, yuan, ago, useToast, cx } from '../components/ui'
+import { Card, CardHead, Button, Callout, AvatarStack, Avatar, Bar, Stat, yuan, ago, useToast, cx } from '../components/ui'
 import Cover from '../components/Cover'
 import { TripWeather } from '../components/Weather'
 import { dest, city } from '../data/destinations'
@@ -90,7 +90,7 @@ export default function Home() {
           <Card>
             <CardHead icon={<ListTodo size={18} />} title={<>我的待办 {my.length > 0 && <span className="ml-1 rounded-full bg-rose-500 px-1.5 text-[11px] font-semibold text-white">{my.length}</span>}</>} sub={`以「${me.name}」${me.role === 'leader' ? '（团长）' : ''}身份查看 · 可在右上角切换`} />
             {my.length === 0 ? (
-              <div className="flex items-center gap-3 rounded-xl bg-emerald-50 p-4 text-sm text-emerald-700"><CircleCheck size={20} />你的事都办完了，等着出发吧！</div>
+              <Callout tone="good" icon={<CircleCheck />}>你的事都办完了，等着出发吧。</Callout>
             ) : (
               <ul className="divide-y divide-line">
                 {my.map(t => { const I = TODO_ICON[t.kind]; return (
