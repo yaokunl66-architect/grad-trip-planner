@@ -1,4 +1,4 @@
-import { CalendarCheck2, Vote, CheckSquare, HandCoins, Flag, BellRing, ListTodo, ChevronRight, UserPlus, CircleCheck, Circle, Activity as ActivityIcon, CloudSun, PieChart, Info, ArrowRight, MapPin } from 'lucide-react'
+import { Landmark, CalendarCheck2, Vote, CheckSquare, HandCoins, Flag, BellRing, ListTodo, ChevronRight, UserPlus, CircleCheck, Circle, Activity as ActivityIcon, CloudSun, PieChart, Info, ArrowRight, MapPin } from 'lucide-react'
 import { useApp, copyText, log } from '../store'
 import { useNav } from '../nav'
 import { Card, CardHead, Button, AvatarStack, Avatar, Bar, Stat, yuan, ago, useToast, cx } from '../components/ui'
@@ -8,12 +8,13 @@ import { dest, city } from '../data/destinations'
 import { steps, todos, type Todo } from '../utils/progress'
 import { costFor } from '../utils/pricing'
 import { totals } from '../utils/planner'
+import { isSpend } from '../utils/pool'
 import { balances, settle } from '../utils/settle'
 import { addDays, diffDays, mmdd } from '../utils/date'
 import { inviteText, reminderText } from '../utils/share'
 import { track } from '../utils/track'
 
-const TODO_ICON = { vote: Vote, rsvp: CalendarCheck2, task: CheckSquare, claim: ListTodo, pay: HandCoins, lock: Flag, remind: BellRing }
+const TODO_ICON = { vote: Vote, rsvp: CalendarCheck2, task: CheckSquare, claim: ListTodo, pay: HandCoins, lock: Flag, remind: BellRing, deposit: Landmark }
 
 export default function Home() {
   const { s, up } = useApp()
@@ -29,9 +30,9 @@ export default function Home() {
   const doneN = list.filter(x => x.done).length
   const my = todos(s)
   const cost = costFor(me, d, s.members.length, start, s.locked ? s.items : undefined)
-  const spend = balances(s.members, s.expenses.filter(e => e.kind !== 'transfer')).find(b => b.id === me.id)
+  const spend = balances(s.members, s.expenses.filter(isSpend)).find(b => b.id === me.id)
   const remain = balances(s.members, s.expenses).find(b => b.id === me.id)
-  const total = s.expenses.filter(e => e.kind !== 'transfer').reduce((a, e) => a + e.amount, 0)
+  const total = s.expenses.filter(isSpend).reduce((a, e) => a + e.amount, 0)
   const pendingTransfers = settle(balances(s.members, s.expenses)).length
 
   const copy = async (text: string, msg: string, ev: string) => { if (await copyText(text)) { track(ev); toast(msg) } }
@@ -41,7 +42,7 @@ export default function Home() {
     else if (t.kind === 'task' && t.ref) { up(x => { const k = x.tasks.find(y => y.id === t.ref)!; k.done = true; log(x, 'task', `完成了「${k.title}」`) }); track('task_done'); toast('任务已完成') }
     else go(t.page)
   }
-  const ctaLabel = (t: Todo) => ({ rsvp: '确认参加', remind: '复制提醒', task: '标记完成', claim: '去认领', pay: '去结算', vote: '去投票', lock: '去定案' }[t.kind])
+  const ctaLabel = (t: Todo) => ({ rsvp: '确认参加', remind: '复制提醒', task: '标记完成', claim: '去认领', pay: '去结算', vote: '去投票', lock: '去定案', deposit: '去交款' }[t.kind])
   // 有预算拼图方案时，用方案的真实组合；否则用目的地估算
   const pt = s.plan?.destId === d.id ? totals(d, s.plan.slots) : null
   const seg = pt ? [
@@ -152,7 +153,7 @@ export default function Home() {
           <Card>
             <CardHead icon={<HandCoins size={18} />} title="账本" action={<Button variant="ghost" size="sm" onClick={() => go('ledger')}>打开<ChevronRight size={14} /></Button>} />
             <div className="grid grid-cols-2 gap-4">
-              <Stat label="团队总支出" value={yuan(Math.round(total))} hint={`${s.expenses.filter(e => e.kind !== 'transfer').length} 笔`} />
+              <Stat label="团队总支出" value={yuan(Math.round(total))} hint={`${s.expenses.filter(isSpend).length} 笔`} />
               <Stat label="我的待结" value={remain && Math.abs(remain.diff) >= 0.01 ? `${remain.diff > 0 ? '+' : '-'}${yuan(Math.abs(Math.round(remain.diff * 100) / 100))}` : '已结清'} tone={remain && remain.diff < -0.01 ? 'rose' : remain && remain.diff > 0.01 ? 'green' : undefined} hint={remain && remain.diff > 0.01 ? '别人要转给你' : remain && remain.diff < -0.01 ? '你需要转出' : `已摊 ${yuan(spend?.owed ?? 0)}`} />
             </div>
             {pendingTransfers > 0 && <div className="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-[12px] text-muted">全团还差 <b className="text-ink">{pendingTransfers}</b> 笔转账即可结清</div>}

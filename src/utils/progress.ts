@@ -1,7 +1,8 @@
 import type { State } from '../types'
 import { balances, settle } from './settle'
+import { isSpend } from './pool'
 
-export type Page = 'home' | 'dest' | 'trip' | 'ledger' | 'team' | 'about'
+export type Page = 'home' | 'dest' | 'trip' | 'ledger' | 'board' | 'team' | 'about'
 export interface Step { key: string; title: string; done: boolean; detail: string; page: Page; action: string }
 
 /** 成团生命周期：组队 → 投票 → 定案 → 确认 → 准备 → 结算 */
@@ -9,7 +10,7 @@ export function steps(s: State): Step[] {
   const n = s.members.length
   const voted = s.members.filter(m => (s.votes[m.id] ?? []).length > 0).length
   const confirmed = s.members.filter(m => m.confirmed).length
-  const real = s.expenses.filter(e => e.kind !== 'transfer')
+  const real = s.expenses.filter(isSpend)
   const pending = settle(balances(s.members, s.expenses)).length
   const tDone = s.tasks.filter(t => t.done).length
   return [
@@ -34,7 +35,7 @@ export function funnel(s: State) {
   }
 }
 
-export interface Todo { id: string; title: string; desc?: string; page: Page; kind: 'vote' | 'rsvp' | 'task' | 'claim' | 'pay' | 'lock' | 'remind'; ref?: string }
+export interface Todo { id: string; title: string; desc?: string; page: Page; kind: 'vote' | 'rsvp' | 'task' | 'claim' | 'pay' | 'lock' | 'remind' | 'deposit'; ref?: string }
 /** 当前身份的待办：首页第一屏 */
 export function todos(s: State): Todo[] {
   const me = s.members.find(m => m.id === s.currentId)
@@ -46,6 +47,11 @@ export function todos(s: State): Todo[] {
   s.tasks.filter(t => t.assigneeId === me.id && !t.done).forEach(t => out.push({ id: 'task-' + t.id, title: t.title, desc: t.due ? `截止 ${t.due.slice(5).replace('-', '/')}` : '分配给你的准备任务', page: 'trip', kind: 'task', ref: t.id }))
   const unclaimed = s.tasks.filter(t => !t.assigneeId && !t.done).length
   if (unclaimed) out.push({ id: 'claim', title: `认领准备任务`, desc: `还有 ${unclaimed} 项没人负责`, page: 'trip', kind: 'claim' })
+  if (s.pool?.enabled) {
+    const paid = s.expenses.filter(e => e.kind === 'deposit' && e.payerId === me.id).reduce((a, e) => a + e.amount, 0)
+    const keeper = s.members.find(m => m.id === s.pool!.keeperId)?.name
+    if (paid < s.pool.perPerson) out.push({ id: 'deposit', title: `交资金池 ¥${s.pool.perPerson - paid}`, desc: `转给保管人 ${keeper}，统一支付吃饭门票`, page: 'ledger', kind: 'deposit' })
+  }
   settle(balances(s.members, s.expenses)).filter(t => t.from === me.id).forEach(t => {
     const to = s.members.find(m => m.id === t.to)?.name
     out.push({ id: 'pay-' + t.to, title: `转给 ${to} ¥${t.amount}`, desc: '按最简结算清单', page: 'ledger', kind: 'pay' })

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Wand2, ArrowLeft, CloudSun, TrainFront, Plane, BedDouble, Ticket, Lightbulb, PieChart, Check, ExternalLink, Clock, Sparkles, MapPin, Users, ThumbsUp } from 'lucide-react'
+import { Wand2, ArrowLeft, CloudSun, TrainFront, Plane, BedDouble, Ticket, Lightbulb, PieChart, Check, ExternalLink, Clock, Sparkles, Users, ThumbsUp } from 'lucide-react'
 import { useNav } from '../nav'
 import { Card, CardHead, Button, Badge, Avatar, Segmented, yuan, useToast, cx, inputCls } from '../components/ui'
 import Cover from '../components/Cover'
@@ -8,6 +8,9 @@ import { city, dest } from '../data/destinations'
 import { estimateTransport, pickTransport, lodgingPlans, costFor } from '../utils/pricing'
 import { addDays, mmdd } from '../utils/date'
 import { useDecision } from './Destinations'
+import MapView from '../components/LazyMap'
+import { Legend } from '../components/charts'
+import { KIND_COLOR } from '../utils/analytics'
 import { makeItems } from '../data/mock'
 import type { PoiKind } from '../types'
 
@@ -154,10 +157,12 @@ export default function DestDetail({ id }: { id: string }) {
           <Card>
             <div id="sec-play" className="scroll-mt-32" />
             <CardHead icon={<Ticket size={18} />} title="热门玩法" sub={`${d.pois.length} 个地点 · 门票为成人参考价，学生多有优惠`} />
+            <MapView className="mb-2" height={280} points={d.pois.map((p, i) => ({ id: p.id, lat: p.lat, lng: p.lng, label: p.name, sub: `${KIND[p.kind].label} · ${p.ticket ? '¥' + p.ticket : '免费'} · 约 ${p.hours} 小时`, n: i + 1, color: p.kind === 'food' ? KIND_COLOR.food : p.kind === 'night' ? KIND_COLOR.night : KIND_COLOR.sight, href: `https://uri.amap.com/marker?position=${p.lng},${p.lat}&name=${encodeURIComponent(p.name)}&coordinate=wgs84&callnative=1` }))} />
+            <Legend className="mb-4" items={[{ label: '景点', color: KIND_COLOR.sight }, { label: '美食', color: KIND_COLOR.food }, { label: '夜游', color: KIND_COLOR.night }]} />
             <ul className="divide-y divide-line">
-              {d.pois.map(p => (
+              {d.pois.map((p, i) => (
                 <li key={p.id} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500"><MapPin size={17} /></div>
+                  <div className="num flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-[13px] font-semibold text-slate-600">{i + 1}</div>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-ink">{p.name}<Badge tone={KIND[p.kind].tone}>{KIND[p.kind].label}</Badge></div>
                     <div className="mt-0.5 text-[12px] text-muted">建议游玩 {p.hours} 小时{p.tip && ` · ${p.tip}`}</div>

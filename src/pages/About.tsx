@@ -129,7 +129,10 @@ export default function About() {
         <CardHead icon={<Rocket size={18} />} title="已实现 & 路线图" />
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {[['✅ 已上线', ['链接即团、身份落地页', '首页待办 + 成团进度 + 团动态', '可解释推荐 + 取舍提示', '目的地详情：花费拆解 / 比价 / 分房 / 实时天气 / 贴士', '预算拼图：5 条分档经典路线、四档选项、按类调预算、省钱 / 加钱建议',
-            '按天时间轴 + 路线图 + 高德导航', '行前分工 + 智能建议', '账本：部分分摊 / 最少转账 / 已转核销']],
+            '按天时间轴 + 甘特图 + 真实地图（当天 / 全程路线）+ 高德导航',
+            '数据看板：预算 vs 实际、累计走势、占比、每人账目',
+            '公共资金池：预存、池付、预测追加 / 退款、多退少补',
+            'AI 小助手：DeepSeek + 实时天气工具 + 可选联网搜索', '行前分工 + 智能建议', '账本：部分分摊 / 最少转账 / 已转核销']],
             ['v1.2 实时协作', ['云端存储与实时同步', '微信小程序 + 订阅消息提醒', '多段空闲日期']], ['v2.0 商业化', ['交通 / 住宿接入 OTA 实时报价与预订', '毕业团套餐', '学生优惠自动识别']], ['v2.x 全年化', ['周末游 / 班级聚会 / 团建', '同校拼团广场', '旅行纪念册']]].map(([t, xs]) => (
             <div key={t as string} className="rounded-xl border border-line p-4"><div className="text-[13px] font-semibold text-ink">{t}</div><ul className="mt-2 space-y-1 text-[12px] text-slate-600">{(xs as string[]).map(x => <li key={x}>· {x}</li>)}</ul></div>
           ))}

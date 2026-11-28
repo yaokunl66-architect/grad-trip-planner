@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Home as HomeIcon, Compass, CalendarRange, Wallet, Users, Info, RotateCcw, ChevronsUpDown, Plane } from 'lucide-react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { Home as HomeIcon, Compass, CalendarRange, Wallet, Users, Info, RotateCcw, ChevronsUpDown, Plane, BarChart3 } from 'lucide-react'
 import { AppCtx, useAppState } from './store'
 import { NavCtx, type Route } from './nav'
 import type { Page } from './utils/progress'
@@ -18,12 +18,15 @@ import Trip from './pages/Trip'
 import Ledger from './pages/Ledger'
 import Team from './pages/Team'
 import About from './pages/About'
+import Assistant from './components/Assistant'
+const Dashboard = lazy(() => import('./pages/Dashboard'))
 
 const NAV: { id: Page; label: string; icon: typeof HomeIcon }[] = [
   { id: 'home', label: '首页', icon: HomeIcon },
   { id: 'dest', label: '目的地', icon: Compass },
   { id: 'trip', label: '行程', icon: CalendarRange },
   { id: 'ledger', label: '账本', icon: Wallet },
+  { id: 'board', label: '看板', icon: BarChart3 },
   { id: 'team', label: '成员', icon: Users },
 ]
 
@@ -42,7 +45,7 @@ export default function App() {
 
   const page = {
     home: <Home />, dest: route.destId ? <DestDetail id={route.destId} /> : <Destinations />,
-    trip: <Trip />, ledger: <Ledger />, team: <Team />, about: <About />,
+    trip: <Trip />, ledger: <Ledger />, board: <Dashboard />, team: <Team />, about: <About />,
   }[route.page]
 
   return (
@@ -92,10 +95,10 @@ export default function App() {
               </button>
             </header>
 
-            <main key={route.page + (route.destId ?? '')} className="anim-rise mx-auto max-w-6xl px-4 pb-28 pt-5 sm:px-6 lg:px-10 lg:pb-12 lg:pt-8">{page}</main>
+            <main key={route.page + (route.destId ?? '')} className="anim-rise mx-auto max-w-6xl px-4 pb-28 pt-5 sm:px-6 lg:px-10 lg:pb-12 lg:pt-8"><Suspense fallback={<div className="py-20 text-center text-sm text-muted">加载中…</div>}>{page}</Suspense></main>
 
             {/* 移动端底部导航 */}
-            <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+            <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
               {NAV.map(n => (
                 <button key={n.id} onClick={() => go(n.id)} className={cx('flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium', active === n.id ? 'text-brand-700' : 'text-slate-500')}>
                   <n.icon size={21} strokeWidth={active === n.id ? 2.3 : 1.8} />{n.label}
@@ -103,6 +106,7 @@ export default function App() {
               ))}
             </nav>
           </div>
+          <Assistant />
           <IdentitySheet open={idOpen} onClose={() => setIdOpen(false)} />
           {shared && <JoinSheet shared={shared} onCancel={() => { clearHash(); setShared(null) }} onDone={(n, source) => {
             replace(n); clearHash(); setShared(null)

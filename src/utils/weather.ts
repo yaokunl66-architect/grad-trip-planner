@@ -8,7 +8,7 @@ export interface WeatherResult { kind: 'forecast' | 'history'; days: DayWeather[
 const cache = new Map<string, Promise<DayWeather[]>>()
 async function fetchDaily(url: string, rainKey: string): Promise<DayWeather[]> {
   if (!cache.has(url)) {
-    cache.set(url, fetch(url).then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json() }).then(j => {
+    cache.set(url, fetch(url).catch(() => fetch(url)).then(r => r.ok ? r : fetch(url)).then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json() }).then(j => {
       const d = j.daily
       return (d.time as string[]).map((t, i) => ({ date: t, code: d.weather_code[i], tMax: Math.round(d.temperature_2m_max[i]), tMin: Math.round(d.temperature_2m_min[i]), rain: d[rainKey][i] ?? 0 }))
     }).catch(e => { cache.delete(url); throw e }))

@@ -38,13 +38,17 @@ export const START = '2027-06-25'
 
 export function demoState(): State {
   const now = Date.now()
+  // 资金池：陈宇保管，每人预存 ¥800；周凯还没交。火锅和门票从池里付，其余为个人垫付
+  const deposits: Expense[] = DEMO_MEMBERS.filter(m => m.id !== 'm8').map((m, i) => ({ id: 'd' + (i + 1), title: `${m.name} 交入资金池`, payerId: m.id, amount: 800, category: '资金池', participants: ['m2'], kind: 'deposit' as const, day: -1, ts: now - (90 - i) * H }))
   const expenses: Expense[] = [
-    { id: 'e6', title: '路上零食饮料', payerId: 'm8', amount: 128.5, category: '餐饮', participants: ['m8', 'm1', 'm3', 'm5'], kind: 'expense', ts: now - 2 * H },
-    { id: 'e5', title: '都江堰包车', payerId: 'm7', amount: 880, category: '交通', participants: ['m1', 'm2', 'm4', 'm5', 'm6', 'm7'], kind: 'expense', ts: now - 5 * H },
-    { id: 'e4', title: '玉林路小酒馆', payerId: 'm4', amount: 540, category: '娱乐', participants: ['m4', 'm2', 'm5', 'm6', 'm7'], kind: 'expense', ts: now - 26 * H },
-    { id: 'e3', title: '熊猫基地门票', payerId: 'm3', amount: 385, category: '门票', participants: all.filter(i => i !== 'm8'), kind: 'expense', ts: now - 30 * H },
-    { id: 'e2', title: '老火锅接风宴', payerId: 'm2', amount: 960, category: '餐饮', participants: all, kind: 'expense', ts: now - 48 * H },
-    { id: 'e1', title: '春熙路整租民宿 3 晚', payerId: 'm1', amount: 3300, category: '住宿', participants: all, kind: 'expense', ts: now - 72 * H },
+    { id: 'e6', title: '路上零食饮料', payerId: 'm8', amount: 128.5, category: '餐饮', participants: ['m8', 'm1', 'm3', 'm5'], kind: 'expense', day: 1, ts: now - 2 * H },
+    { id: 'e5', title: '都江堰包车', payerId: 'm7', amount: 880, category: '交通', participants: ['m1', 'm2', 'm4', 'm5', 'm6', 'm7'], kind: 'expense', day: 2, ts: now - 5 * H },
+    { id: 'e7', title: '熊猫基地讲解', payerId: 'm2', amount: 480, category: '门票', participants: all, kind: 'expense', fromPool: true, day: 1, ts: now - 24 * H },
+    { id: 'e4', title: '玉林路小酒馆', payerId: 'm4', amount: 540, category: '娱乐', participants: ['m4', 'm2', 'm5', 'm6', 'm7'], kind: 'expense', day: 0, ts: now - 26 * H },
+    { id: 'e3', title: '熊猫基地门票', payerId: 'm2', amount: 385, category: '门票', participants: all.filter(i => i !== 'm8'), kind: 'expense', fromPool: true, day: 1, ts: now - 30 * H },
+    { id: 'e2', title: '老火锅接风宴', payerId: 'm2', amount: 960, category: '餐饮', participants: all, kind: 'expense', fromPool: true, day: 0, ts: now - 48 * H },
+    { id: 'e1', title: '春熙路整租民宿 3 晚', payerId: 'm1', amount: 3300, category: '住宿', participants: all, kind: 'expense', day: -1, ts: now - 72 * H },
+    ...deposits,
   ]
   const tasks: Task[] = [
     { id: 't1', title: '预订春熙路整租民宿（3 晚）', assigneeId: 'm1', done: true },
@@ -57,6 +61,7 @@ export function demoState(): State {
   ]
   const activity: Activity[] = [
     { id: 'a1', ts: now - 2 * H, actorId: 'm8', kind: 'expense', text: '记了一笔「路上零食饮料」¥128.5' },
+    { id: 'a0', ts: now - 24 * H, actorId: 'm2', kind: 'expense', text: '从资金池支付「熊猫基地讲解」¥480' },
     { id: 'a2', ts: now - 5 * H, actorId: 'm7', kind: 'expense', text: '记了一笔「都江堰包车」¥880（6 人分摊）' },
     { id: 'a3', ts: now - 20 * H, actorId: 'm5', kind: 'task', text: '完成了「熊猫基地门票实名预约」' },
     { id: 'a4', ts: now - 50 * H, actorId: 'm6', kind: 'rsvp', text: '确认参加' },
@@ -71,5 +76,6 @@ export function demoState(): State {
     destId: 'chengdu', startDate: START, items: makeItems('chengdu'), expenses, currentId: 'm1',
     locked: { destId: 'chengdu', startDate: START, byRecommendation: true },
     tasks, activity, plan: defaultPlan(dest('chengdu'), 8),
+    pool: { enabled: true, keeperId: 'm2', perPerson: 800 },
   }
 }

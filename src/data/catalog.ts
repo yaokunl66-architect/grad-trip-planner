@@ -16,11 +16,11 @@ export const TIERS: Record<Tier, { name: string; short: string; cls: string; dot
   4: { name: '奢华', short: '奢', cls: 'bg-amber-50 text-amber-800 ring-amber-200', dot: 'bg-amber-500' },
 }
 export const CATS: Record<Cat, { name: string; color: string; unit: string }> = {
-  stay: { name: '住宿', color: '#0ea5e9', unit: '/人/晚' },
-  food: { name: '餐饮', color: '#f59e0b', unit: '/人/餐' },
-  sight: { name: '景点门票', color: '#1f9c89', unit: '/人' },
-  night: { name: '夜生活', color: '#8b5cf6', unit: '/人' },
-  move: { name: '市内交通', color: '#64748b', unit: '/人/天' },
+  stay: { name: '住宿', color: '#257de0', unit: '/人/晚' },
+  food: { name: '餐饮', color: '#f47230', unit: '/人/餐' },
+  sight: { name: '景点门票', color: '#00b894', unit: '/人' },
+  night: { name: '夜生活', color: '#f2a600', unit: '/人' },
+  move: { name: '市内交通', color: '#ee7fac', unit: '/人/天' },
 }
 
 type Row = [name: string, tier: Tier, price: number, rating: number, desc?: string, poiId?: string]

@@ -4,7 +4,10 @@ import type { Item, Task } from '../types'
 import { useApp, log, uid } from '../store'
 import { useNav } from '../nav'
 import { Card, CardHead, Button, Badge, Avatar, Segmented, PageHead, Sheet, Field, Bar, Empty, inputCls, yuan, useToast, cx } from '../components/ui'
-import RouteMap, { amapMarker, amapRoute } from '../components/RouteMap'
+import { amapMarker, amapRoute } from '../components/RouteMap'
+import MapView from '../components/LazyMap'
+import { Gantt, Legend, SERIES } from '../components/charts'
+import { ganttRows, KIND_COLOR } from '../utils/analytics'
 import { DESTS, dest } from '../data/destinations'
 import { makeItems } from '../data/mock'
 import { addDays, mmdd, weekday } from '../utils/date'
@@ -43,6 +46,8 @@ function Plan() {
   const nDays = Math.max(1, ...s.items.map(i => i.day + 1))
   const [day, setDay] = useState(0)
   const [edit, setEdit] = useState<Item | null>(null)
+  const [view, setView] = useState<'list' | 'gantt'>('list')
+  const [mapMode, setMapMode] = useState<'day' | 'all'>('day')
   const cur = Math.min(day, nDays - 1)
   const items = useMemo(() => s.items.filter(i => i.day === cur).sort((a, b) => a.time.localeCompare(b.time)), [s.items, cur])
   const dayCost = items.reduce((a, i) => a + (Number(i.cost) || 0), 0)
@@ -59,6 +64,19 @@ function Plan() {
             </select>
             <Button variant="secondary" size="sm" onClick={() => go('dest')}>去定案</Button>
           </div>
+        </Card>
+      )}
+
+      <div className="flex items-center justify-between gap-3">
+        <div className="text-[13px] text-muted">共 {s.items.length} 项安排</div>
+        <Segmented value={view} onChange={setView} items={[{ value: 'list', label: '按天列表' }, { value: 'gantt', label: '甘特图' }]} />
+      </div>
+
+      {view === 'gantt' && (
+        <Card>
+          <CardHead title="行程甘特图" sub="横轴为一天中的时刻，每天一行；悬停查看安排与花费" />
+          <div className="-mx-1 overflow-x-auto"><div className="min-w-[640px] px-1"><Gantt rows={ganttRows(s)} /></div></div>
+          <Legend className="mt-3" items={[{ label: '景点', color: KIND_COLOR.sight }, { label: '餐饮', color: KIND_COLOR.food }, { label: '夜游', color: KIND_COLOR.night }, { label: '其他', color: KIND_COLOR.other }]} />
         </Card>
       )}
 
@@ -125,10 +143,20 @@ function Plan() {
         <div className="min-w-0 space-y-4 lg:col-span-2">
           <div className="lg:sticky lg:top-6">
             <Card>
-              <CardHead title="当日路线" sub="按时间顺序连线 · 点地点可在高德地图打开" />
-              <RouteMap items={items} height={280} />
-              {items.length > 1 && items[0].lat != null && items[items.length - 1].lat != null && (
-                <Button variant="secondary" className="mt-3 w-full" href={amapRoute(items[0], items[items.length - 1])}><Navigation size={15} />在高德地图中查看路线</Button>
+              <CardHead title={mapMode === 'day' ? `Day ${cur + 1} 路线` : '全程路线'} sub="点标记查看地点，可跳转高德地图导航" action={<Segmented value={mapMode} onChange={setMapMode} items={[{ value: 'day', label: '当天' }, { value: 'all', label: '全程' }]} />} />
+              {(() => {
+                const days = mapMode === 'day' ? [cur] : Array.from({ length: nDays }, (_, i) => i)
+                const per = days.map(dd => ({ dd, xs: s.items.filter(i => i.day === dd && i.lat != null).sort((a, b) => a.time.localeCompare(b.time)) }))
+                const color = (dd: number) => mapMode === 'day' ? '#137e6f' : SERIES[dd % SERIES.length]
+                const points = per.flatMap(({ dd, xs }) => xs.map((it, i) => ({ id: it.id, lat: it.lat!, lng: it.lng!, label: it.place, sub: `${mapMode === 'all' ? `Day ${dd + 1} · ` : ''}${it.time} · ${it.activity}`, color: color(dd), n: mapMode === 'day' ? i + 1 : `${dd + 1}`, href: amapMarker(it) })))
+                const lines = per.map(({ dd, xs }) => ({ color: color(dd), points: xs.map(it => [it.lat!, it.lng!] as [number, number]) }))
+                return <>
+                  <MapView points={points} lines={lines} height={320} />
+                  {mapMode === 'all' && <Legend className="mt-2" items={per.map(({ dd }) => ({ label: `Day ${dd + 1}`, color: color(dd) }))} />}
+                </>
+              })()}
+              {mapMode === 'day' && items.length > 1 && items[0].lat != null && items[items.length - 1].lat != null && (
+                <Button variant="secondary" className="mt-3 w-full" href={amapRoute(items[0], items[items.length - 1])}><Navigation size={15} />在高德地图中导航</Button>
               )}
             </Card>
           </div>
