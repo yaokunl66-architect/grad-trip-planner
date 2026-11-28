@@ -1,10 +1,11 @@
-import { Map, Plus, Trash2, RotateCcw } from 'lucide-react'
+import { Map, Plus, Trash2, RotateCcw, Lock } from 'lucide-react'
 import type { Item, State } from '../types'
 import { Badge, Btn, Card, H2, inputCls, yuan } from './ui'
 import { DESTS, makeItems } from '../data/mock'
 import { addDays, mmdd, weekday } from '../utils/date'
 import { budgetOverlap } from '../utils/overlap'
 import { uid } from '../store'
+import { track } from '../utils/track'
 
 type Props = { s: State; up: (fn: (d: State) => void) => void }
 const WD = ['日', '一', '二', '三', '四', '五', '六']
@@ -21,11 +22,14 @@ export default function Itinerary({ s, up }: Props) {
     <div className="space-y-4">
       <Card>
         <H2 icon={<Map size={18} />} title="统一行程" sub="选目的地自动套用热门模板，再按需增删改；每项费用为人均，自动汇总" />
+        {s.locked
+          ? <div className="mb-2 flex items-center gap-1.5 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-700"><Lock size={14} />目的地与出发日已定案，如需更改请团长在「意向对齐」解除定案</div>
+          : <div className="mb-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-700">📝 行程草稿：尚未定案，可先排着看，定案后自动锁定目的地与日期</div>}
         <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
-          <select className={inputCls} value={s.destId} onChange={e => { const id = e.target.value; if (confirm('切换目的地将用新模板替换当前行程，继续？')) up(d => { d.destId = id; d.items = makeItems(id) }) }}>
+          <select disabled={!!s.locked} className={inputCls + ' disabled:bg-slate-50 disabled:text-slate-500'} value={s.destId} onChange={e => { const id = e.target.value; if (confirm('切换目的地将用新模板替换当前行程，继续？')) up(d => { d.destId = id; d.items = makeItems(id) }) }}>
             {DESTS.map(d => <option key={d.id} value={d.id}>{d.emoji} {d.name}（模板 {d.days} 天）</option>)}
           </select>
-          <input type="date" className={inputCls} value={s.startDate} onChange={e => e.target.value && up(d => { d.startDate = e.target.value })} />
+          <input type="date" disabled={!!s.locked} className={inputCls + ' disabled:bg-slate-50 disabled:text-slate-500'} value={s.startDate} onChange={e => e.target.value && up(d => { d.startDate = e.target.value })} />
           <Btn kind="ghost" onClick={() => confirm('恢复为模板行程？') && up(d => { d.items = makeItems(d.destId) })}><RotateCcw size={14} />恢复模板</Btn>
         </div>
         <div className="mt-3 grid grid-cols-3 gap-2 text-center">
@@ -51,7 +55,7 @@ export default function Itinerary({ s, up }: Props) {
                 <div key={i.id} className="grid grid-cols-[4.5rem_1fr_auto] items-start gap-2 rounded-xl bg-slate-50 p-2 sm:grid-cols-[5rem_1fr_1fr_6rem_auto]">
                   <input type="time" className={inputCls + ' px-1'} value={i.time} onChange={e => edit(i.id, { time: e.target.value })} />
                   <input className={inputCls} value={i.place} placeholder="地点" onChange={e => edit(i.id, { place: e.target.value })} />
-                  <button aria-label="删除" className="row-span-1 rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-500 sm:order-last" onClick={() => up(d => { d.items = d.items.filter(x => x.id !== i.id) })}><Trash2 size={15} /></button>
+                  <button aria-label="删除" className="row-span-1 rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-500 sm:order-last" onClick={() => { track('item_delete'); up(d => { d.items = d.items.filter(x => x.id !== i.id) }) }}><Trash2 size={15} /></button>
                   <input className={inputCls + ' col-span-2 sm:col-span-1'} value={i.activity} placeholder="活动" onChange={e => edit(i.id, { activity: e.target.value })} />
                   <label className="relative block"><span className="pointer-events-none absolute left-2 top-1.5 text-sm text-slate-400">¥</span>
                     <input type="number" min={0} className={inputCls + ' pl-5'} value={i.cost} onChange={e => edit(i.id, { cost: Math.max(0, +e.target.value) })} /></label>
@@ -59,7 +63,7 @@ export default function Itinerary({ s, up }: Props) {
               ))}
             </div>
             <div className="mt-2 flex gap-2">
-              <Btn kind="ghost" onClick={() => up(d => { d.items.push({ id: uid(), day, time: '12:00', place: '', activity: '', cost: 0 }) })}><Plus size={14} />添加行程项</Btn>
+              <Btn kind="ghost" onClick={() => { track('item_add'); up(d => { d.items.push({ id: uid(), day, time: '12:00', place: '', activity: '', cost: 0 }) }) }}><Plus size={14} />添加行程项</Btn>
               {items.length === 0 && nDays > 1 && day === nDays - 1 && <Btn kind="danger" onClick={() => up(d => { d.items = d.items.filter(x => x.day < day) })}>删除这一天</Btn>}
             </div>
           </Card>

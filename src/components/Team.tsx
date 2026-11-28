@@ -1,12 +1,16 @@
 import { useState } from 'react'
-import { Copy, Check, UserPlus, Pencil, PlusCircle, Crown } from 'lucide-react'
+import { Copy, Check, UserPlus, Pencil, PlusCircle, Crown, Link2, CircleCheck, Clock } from 'lucide-react'
 import type { Member, State } from '../types'
 import { Avatar, Badge, Btn, Card, Field, H2, inputCls } from './ui'
 import { copyText, uid } from '../store'
 import { DESTS, makeItems, START } from '../data/mock'
 import { mmdd } from '../utils/date'
+import { shareLink } from '../utils/share'
+import { track } from '../utils/track'
+import Progress from './Progress'
+import type { TabId } from '../utils/progress'
 
-type Props = { s: State; up: (fn: (d: State) => void) => void; replace: (s: State) => void }
+type Props = { s: State; up: (fn: (d: State) => void) => void; replace: (s: State) => void; goto: (t: TabId) => void }
 const COLORS = ['#06b6d4', '#f59e0b', '#ec4899', '#8b5cf6', '#10b981', '#f97316', '#3b82f6', '#ef4444', '#14b8a6', '#a855f7']
 
 function MemberForm({ init, onSave, onCancel, label }: { init?: Member; onSave: (m: { name: string; budgetMin: number; budgetMax: number; start: string; end: string }) => void; onCancel: () => void; label: string }) {
@@ -24,8 +28,8 @@ function MemberForm({ init, onSave, onCancel, label }: { init?: Member; onSave: 
   )
 }
 
-export default function Team({ s, up, replace }: Props) {
-  const [copied, setCopied] = useState(false)
+export default function Team({ s, up, replace, goto }: Props) {
+  const [copied, setCopied] = useState<'' | 'invite' | 'link'>('')
   const [joining, setJoining] = useState(false)
   const [editing, setEditing] = useState<string | null>(null)
   const [editTrip, setEditTrip] = useState(false)
@@ -33,13 +37,16 @@ export default function Team({ s, up, replace }: Props) {
   const t = s.trip
   const full = s.members.length >= t.maxMembers
   const me = s.members.find(m => m.id === s.currentId)
-  const invite = `🎓 毕业旅行拼团｜${t.name}\n从${t.origin}出发，报名截止 ${t.deadline}，目前 ${s.members.length}/${t.maxMembers} 人。\n打开 ${location.origin} ，点「加入旅行团」，输入邀请码 ${t.inviteCode} 填写你的预算和可出行时间，一起把行程定下来！`
-  const doCopy = async () => { if (await copyText(invite)) { setCopied(true); setTimeout(() => setCopied(false), 1800) } }
+  const invite = `🎓 毕业旅行拼团｜${t.name}\n从${t.origin}出发，报名截止 ${t.deadline}，目前 ${s.members.length}/${t.maxMembers} 人。\n点开链接选「我是新成员」，填一下预算和可出行时间，一起把行程定下来！（邀请码 ${t.inviteCode}）\n${shareLink(s)}`
+  const doCopy = async (kind: 'invite' | 'link') => {
+    if (await copyText(kind === 'invite' ? invite : shareLink(s))) { track(kind === 'invite' ? 'invite_copy' : 'share_link_copy'); setCopied(kind); setTimeout(() => setCopied(''), 1800) }
+  }
   const [tf, setTf] = useState({ name: t.name, origin: t.origin, maxMembers: t.maxMembers, deadline: t.deadline })
   const [leader, setLeader] = useState('')
 
   return (
     <div className="space-y-4">
+      <Progress s={s} goto={goto} />
       <Card className="bg-gradient-to-br from-cyan-500 to-sky-500 !text-white !ring-0">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0">
@@ -64,7 +71,7 @@ export default function Team({ s, up, replace }: Props) {
               <Btn disabled={!tf.name.trim() || !tf.origin.trim() || tf.maxMembers < 2 || (creating && !leader.trim())} onClick={() => {
                 if (creating) {
                   const id = uid()
-                  replace({ trip: { ...tf, inviteCode: 'GRAD-' + uid().toUpperCase().slice(0, 4) }, members: [{ id, name: leader.trim(), role: 'leader', budgetMin: 1500, budgetMax: 2500, ranges: [['2027-06-22', '2027-07-02']], color: COLORS[0] }], votes: {}, destId: DESTS[0].id, startDate: START, items: makeItems(DESTS[0].id), expenses: [], currentId: id })
+                  replace({ trip: { ...tf, inviteCode: 'GRAD-' + uid().toUpperCase().slice(0, 4) }, members: [{ id, name: leader.trim(), role: 'leader', budgetMin: 1500, budgetMax: 2500, ranges: [['2027-06-22', '2027-07-02']], color: COLORS[0] }], votes: {}, destId: DESTS[0].id, startDate: START, items: makeItems(DESTS[0].id), expenses: [], currentId: id, locked: null }); track('trip_create', { maxMembers: tf.maxMembers })
                   setCreating(false); setLeader('')
                 } else { up(d => { d.trip.name = tf.name; d.trip.origin = tf.origin; d.trip.maxMembers = Math.max(tf.maxMembers, d.members.length); d.trip.deadline = tf.deadline }); setEditTrip(false) }
               }}>{creating ? '创建（将清空当前数据）' : '保存'}</Btn>
@@ -75,16 +82,18 @@ export default function Team({ s, up, replace }: Props) {
       </Card>
 
       <Card>
-        <H2 icon={<UserPlus size={18} />} title="邀请同学加入" sub="把邀请文案丢进微信群，同学点开链接即可填写预算与时间" />
-        <div className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600 whitespace-pre-wrap break-words">{invite}</div>
+        <H2 icon={<UserPlus size={18} />} title="邀请同学加入" sub="链接里带着整个团的数据，同学在自己手机上打开即可加入；有更新时重新分享最新链接" />
+        <div className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600 whitespace-pre-wrap break-words">{invite.split('\n').slice(0, -1).join('\n')}
+          <div className="mt-1 truncate text-cyan-600">🔗 {location.host}/#t=…（{s.trip.name} 专属链接，复制时自动附上）</div></div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <Badge tone="amber">邀请码 {t.inviteCode}</Badge>
-          <Btn onClick={doCopy}>{copied ? <Check size={14} /> : <Copy size={14} />}{copied ? '已复制' : '复制邀请文案'}</Btn>
-          <Btn kind="ghost" disabled={full} onClick={() => setJoining(!joining)}><UserPlus size={14} />模拟：我要加入</Btn>
+          <Btn onClick={() => doCopy('invite')}>{copied === 'invite' ? <Check size={14} /> : <Copy size={14} />}{copied === 'invite' ? '已复制' : '复制邀请文案'}</Btn>
+          <Btn kind="ghost" onClick={() => doCopy('link')}>{copied === 'link' ? <Check size={14} /> : <Link2 size={14} />}{copied === 'link' ? '已复制' : '仅复制链接'}</Btn>
+          <Btn kind="ghost" disabled={full} onClick={() => setJoining(!joining)}><UserPlus size={14} />在本机模拟加入</Btn>
         </div>
         {joining && <MemberForm label="确认加入" onCancel={() => setJoining(false)} onSave={f => {
           const id = uid()
-          up(d => { d.members.push({ id, name: f.name.trim(), role: 'member', budgetMin: f.budgetMin, budgetMax: f.budgetMax, ranges: [[f.start, f.end]], color: COLORS[d.members.length % COLORS.length] }); d.currentId = id })
+          up(d => { d.members.push({ id, name: f.name.trim(), role: 'member', budgetMin: f.budgetMin, budgetMax: f.budgetMax, ranges: [[f.start, f.end]], color: COLORS[d.members.length % COLORS.length] }); d.currentId = id }); track('member_join', { source: 'manual' })
           setJoining(false)
         }} />}
       </Card>
@@ -100,7 +109,8 @@ export default function Team({ s, up, replace }: Props) {
                 <div className="flex items-center gap-3">
                   <Avatar m={m} size={40} />
                   <div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-1.5 font-semibold text-slate-800">{m.name}
-                    {m.role === 'leader' ? <Badge tone="amber">团长</Badge> : <Badge tone="slate">成员</Badge>}{mine && <Badge>我</Badge>}</div></div>
+                    {m.role === 'leader' ? <Badge tone="amber">团长</Badge> : <Badge tone="slate">成员</Badge>}{mine && <Badge>我</Badge>}</div>
+                    <div className="mt-0.5 text-xs">{!s.locked ? <span className="text-slate-400">待定案</span> : m.confirmed ? <span className="inline-flex items-center gap-1 text-emerald-600"><CircleCheck size={12} />已确认参加</span> : <span className="inline-flex items-center gap-1 text-amber-600"><Clock size={12} />待确认</span>}</div></div>
                   {mine && <Btn kind="ghost" onClick={() => setEditing(editing === m.id ? null : m.id)}><Pencil size={13} />修改</Btn>}
                 </div>
                 <dl className="mt-3 space-y-1 text-sm text-slate-600">
@@ -108,6 +118,11 @@ export default function Team({ s, up, replace }: Props) {
                   <div className="flex gap-2"><dt className="w-16 shrink-0 text-slate-400">可出行</dt><dd>{m.ranges.map(r => `${mmdd(r[0])} – ${mmdd(r[1])}`).join('，')}</dd></div>
                   <div className="flex gap-2"><dt className="w-16 shrink-0 text-slate-400">意向</dt><dd className="flex flex-wrap gap-1">{voted.length ? voted.map(v => <Badge key={v}>{v}</Badge>) : <span className="text-slate-400">尚未投票</span>}</dd></div>
                 </dl>
+                {mine && s.locked && (
+                  <Btn kind={m.confirmed ? 'ghost' : 'primary'} className="mt-3 w-full" onClick={() => { up(d => { const x = d.members.find(y => y.id === m.id)!; x.confirmed = !x.confirmed }); track('rsvp', { confirmed: !m.confirmed }) }}>
+                    {m.confirmed ? '取消确认' : '✋ 我确认参加'}
+                  </Btn>
+                )}
                 {editing === m.id && <MemberForm init={m} label="保存" onCancel={() => setEditing(null)} onSave={f => { up(d => { const x = d.members.find(y => y.id === m.id)!; x.budgetMin = f.budgetMin; x.budgetMax = f.budgetMax; x.ranges = [[f.start, f.end]] }); setEditing(null) }} />}
               </Card>
             )

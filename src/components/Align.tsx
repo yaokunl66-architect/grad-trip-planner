@@ -1,12 +1,14 @@
-import { CalendarDays, Wallet, Vote, Sparkles, ThumbsUp } from 'lucide-react'
+import { CalendarDays, Wallet, Vote, Sparkles, ThumbsUp, Lock, Unlock } from 'lucide-react'
 import type { State } from '../types'
 import { Avatar, Badge, Btn, Card, H2 } from './ui'
 import { span, heat, bestWindow, budgetOverlap } from '../utils/overlap'
 import { scoreDests } from '../utils/recommend'
 import { DESTS, makeItems } from '../data/mock'
 import { mmdd, weekday, addDays } from '../utils/date'
+import { track } from '../utils/track'
+import type { TabId } from '../utils/progress'
 
-type Props = { s: State; up: (fn: (d: State) => void) => void; goto: (t: string) => void }
+type Props = { s: State; up: (fn: (d: State) => void) => void; goto: (t: TabId) => void }
 
 export default function Align({ s, up, goto }: Props) {
   const n = s.members.length
@@ -21,14 +23,43 @@ export default function Align({ s, up, goto }: Props) {
   const lead = days.length ? (weekday(days[0]) + 6) % 7 : 0
   const scaleMax = Math.max(4000, ...s.members.map(m => m.budgetMax))
   const pct = (v: number) => `${(v / scaleMax) * 100}%`
-  const toggleVote = (id: string) => up(d => {
-    const v = d.votes[d.currentId] ?? []
-    d.votes[d.currentId] = v.includes(id) ? v.filter(x => x !== id) : v.length >= 2 ? [v[1], id] : [...v, id]
-  })
+  const isLeader = s.members.find(m => m.id === s.currentId)?.role === 'leader'
+  const lockedDest = DESTS.find(d => d.id === s.locked?.destId)
+  const toggleVote = (id: string) => {
+    track('vote', { dest: id, on: !myVotes.includes(id) })
+    up(d => {
+      const v = d.votes[d.currentId] ?? []
+      d.votes[d.currentId] = v.includes(id) ? v.filter(x => x !== id) : v.length >= 2 ? [v[1], id] : [...v, id]
+    })
+  }
+  const lock = (destId: string, start: string, byRec: boolean) => {
+    track('trip_lock', { dest: destId, byRecommendation: byRec })
+    up(d => {
+      if (d.destId !== destId) d.items = makeItems(destId)
+      d.destId = destId; d.startDate = start
+      d.locked = { destId, startDate: start, byRecommendation: byRec }
+      d.members.forEach(m => { m.confirmed = m.role === 'leader' })
+    })
+    goto('trip')
+  }
 
   return (
     <div className="space-y-4">
-      {top && (
+      {s.locked && lockedDest ? (
+        <Card className="bg-gradient-to-br from-emerald-50 to-cyan-50 !ring-emerald-200">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 text-sm font-semibold text-emerald-700"><Lock size={15} />团长已定案{s.locked.byRecommendation && '（采纳系统推荐）'}</div>
+              <div className="mt-1 text-2xl font-bold text-slate-800">{lockedDest.emoji} {lockedDest.name} <span className="text-base font-medium text-slate-500">· {mmdd(s.locked.startDate)}–{mmdd(addDays(s.locked.startDate, lockedDest.days - 1))}</span></div>
+              <p className="mt-1 text-sm text-slate-600">已确认参加 {s.members.filter(m => m.confirmed).length}/{n} 人 · 投票与交集分析保留，供复盘参考</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Btn onClick={() => goto('trip')}>查看行程</Btn>
+              {isLeader && <Btn kind="ghost" onClick={() => { if (confirm('解除定案后，成员的确认状态将清空，确定？')) { track('trip_unlock'); up(d => { d.locked = null; d.members.forEach(m => { m.confirmed = false }) }) } }}><Unlock size={14} />解除定案</Btn>}
+            </div>
+          </div>
+        </Card>
+      ) : top && (
         <Card className="bg-gradient-to-br from-amber-50 to-pink-50 !ring-amber-200">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
@@ -37,7 +68,10 @@ export default function Align({ s, up, goto }: Props) {
               <ul className="mt-2 space-y-1 text-sm text-slate-600">{top.reasons.map(r => <li key={r}>✓ {r}</li>)}</ul>
               <p className="mt-2 text-xs text-slate-400">算法：得票 40% + 预算匹配度 30% + 时间可行性 30%</p>
             </div>
-            <Btn onClick={() => { up(d => { if (d.destId !== top.dest.id) d.items = makeItems(top.dest.id); d.destId = top.dest.id; if (top.window) d.startDate = top.window.start }); goto('trip') }}><ThumbsUp size={14} />采用推荐，生成行程</Btn>
+            <div className="flex flex-col items-stretch gap-1">
+              <Btn disabled={!isLeader} onClick={() => lock(top.dest.id, top.window?.start ?? s.startDate, true)}><ThumbsUp size={14} />采用推荐并定案</Btn>
+              {!isLeader && <span className="text-center text-xs text-slate-400">仅团长可定案，可在顶部切换身份</span>}
+            </div>
           </div>
         </Card>
       )}
@@ -53,7 +87,10 @@ export default function Align({ s, up, goto }: Props) {
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0"><div className="font-semibold text-slate-800">{r.dest.emoji} {r.dest.name} {i === 0 && <Badge tone="amber">推荐</Badge>}</div>
                     <div className="mt-0.5 text-xs text-slate-500">{r.dest.blurb}</div></div>
-                  <Btn kind={voted ? 'primary' : 'ghost'} onClick={() => toggleVote(r.dest.id)}>{voted ? '已投' : '投票'}</Btn>
+                  <div className="flex shrink-0 flex-col gap-1">
+                    <Btn kind={voted ? 'primary' : 'ghost'} onClick={() => toggleVote(r.dest.id)}>{voted ? '已投' : '投票'}</Btn>
+                    {isLeader && !s.locked && i > 0 && <button className="text-[11px] text-slate-400 hover:text-cyan-600" onClick={() => confirm(`不采纳推荐，改定${r.dest.name}？`) && lock(r.dest.id, r.window?.start ?? s.startDate, false)}>改定这里</button>}
+                  </div>
                 </div>
                 <div className="mt-2 flex flex-wrap gap-1">{r.dest.tags.map(t => <Badge key={t} tone="slate">{t}</Badge>)}<Badge tone="amber">人均 ¥{r.dest.costPerPerson}</Badge><Badge>{r.dest.days} 天</Badge></div>
                 <div className="mt-2 flex items-center gap-2">

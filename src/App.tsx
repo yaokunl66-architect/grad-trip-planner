@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Users, Target, Map, Wallet, Lightbulb, RotateCcw, GraduationCap } from 'lucide-react'
 import { useApp } from './store'
 import Team from './components/Team'
@@ -7,9 +7,14 @@ import Itinerary from './components/Itinerary'
 import Expenses from './components/Expenses'
 import About from './components/About'
 import { Avatar } from './components/ui'
+import JoinModal from './components/JoinModal'
+import { readSharedFromHash, clearHash } from './utils/share'
+import { track } from './utils/track'
+import type { TabId } from './utils/progress'
+import type { State } from './types'
 
-const TABS = [
-  { id: 'team', label: '组队', icon: Users },
+const TABS: { id: TabId; label: string; icon: typeof Users }[] = [
+  { id: 'team', label: '总览', icon: Users },
   { id: 'align', label: '意向对齐', icon: Target },
   { id: 'trip', label: '行程', icon: Map },
   { id: 'money', label: '费用', icon: Wallet },
@@ -18,9 +23,11 @@ const TABS = [
 
 export default function App() {
   const { s, up, reset, replace } = useApp()
-  const [tab, setTab] = useState('team')
+  const [tab, setTab] = useState<TabId>('team')
+  const [shared, setShared] = useState<State | null>(() => readSharedFromHash())
+  useEffect(() => { if (shared) track('share_link_open', { members: shared.members.length }) }, [shared])
   const me = s.members.find(m => m.id === s.currentId) ?? s.members[0]
-  const goto = (t: string) => { setTab(t); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+  const goto = (t: TabId) => { setTab(t); window.scrollTo({ top: 0, behavior: 'smooth' }) }
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-cyan-50 via-white to-amber-50/60 text-slate-800">
@@ -49,12 +56,16 @@ export default function App() {
         </nav>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-4">
-        {tab === 'team' && <Team s={s} up={up} replace={replace} />}
+        {tab === 'team' && <Team s={s} up={up} replace={replace} goto={goto} />}
         {tab === 'align' && <Align s={s} up={up} goto={goto} />}
         {tab === 'trip' && <Itinerary s={s} up={up} />}
         {tab === 'money' && <Expenses s={s} up={up} />}
-        {tab === 'about' && <About />}
+        {tab === 'about' && <About s={s} />}
       </main>
+      {shared && <JoinModal shared={shared} onCancel={() => { clearHash(); setShared(null) }} onDone={(n, source) => {
+        replace(n); clearHash(); setShared(null)
+        if (source === 'new') { track('member_join', { source: 'link' }); goto('align') } else goto('team')
+      }} />}
       <footer className="mx-auto max-w-5xl px-4 pb-8 pt-2 text-center text-xs text-slate-400">
         数据仅保存在本机浏览器 · <button className="text-cyan-600 underline" onClick={() => confirm('重置为演示数据？') && reset()}>重置演示数据</button>
       </footer>

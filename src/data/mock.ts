@@ -64,8 +64,10 @@ export const DEMO_EXPENSES: Expense[] = [
 export const START = '2027-06-25'
 export const demoState = (): State => ({
   trip: { name: '2027 毕业季 · 成都拼团', origin: '上海', maxMembers: 10, deadline: '2027-05-31', inviteCode: 'GRAD-2027' },
-  members: structuredClone(DEMO_MEMBERS),
+  // 演示处于「已定案、2 人待确认、出行中已记 6 笔账」的中段状态，便于一次看全流程
+  members: structuredClone(DEMO_MEMBERS).map(m => ({ ...m, confirmed: !['m3', 'm8'].includes(m.id) })),
   votes: { m1: ['chengdu', 'xiamen'], m2: ['chengdu'], m3: ['xiamen', 'qingdao'], m4: ['dali', 'chengdu'], m5: ['chengdu', 'dali'], m6: ['qingdao'], m7: ['xiamen', 'dali'], m8: ['chengdu'] },
   destId: 'chengdu', startDate: START, items: makeItems('chengdu'), expenses: structuredClone(DEMO_EXPENSES), currentId: 'm1',
+  locked: { destId: 'chengdu', startDate: START, byRecommendation: true },
 })
 export { addDays }
