@@ -1,5 +1,6 @@
 import type { Activity, Expense, Item, Member, State, Task } from '../types'
 import { dest, poi } from './destinations'
+import { defaultPlan } from '../utils/planner'
 
 export const COLORS = ['#0d9488', '#f59e0b', '#ec4899', '#6366f1', '#10b981', '#f97316', '#3b82f6', '#e11d48', '#14b8a6', '#a855f7']
 
@@ -69,6 +70,6 @@ export function demoState(): State {
     votes: { m1: ['chengdu', 'xiamen'], m2: ['chengdu', 'chongqing'], m3: ['xiamen', 'qingdao'], m4: ['chongqing', 'chengdu'], m5: ['chengdu', 'dali'], m6: ['qingdao', 'xiamen'], m7: ['xiamen', 'dali'], m8: ['chengdu', 'xian'] },
     destId: 'chengdu', startDate: START, items: makeItems('chengdu'), expenses, currentId: 'm1',
     locked: { destId: 'chengdu', startDate: START, byRecommendation: true },
-    tasks, activity,
+    tasks, activity, plan: defaultPlan(dest('chengdu'), 8),
   }
 }

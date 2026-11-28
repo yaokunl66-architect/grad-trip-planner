@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowLeft, CloudSun, TrainFront, Plane, BedDouble, Ticket, Lightbulb, PieChart, Check, ExternalLink, Clock, Sparkles, MapPin, Users, ThumbsUp } from 'lucide-react'
+import { Wand2, ArrowLeft, CloudSun, TrainFront, Plane, BedDouble, Ticket, Lightbulb, PieChart, Check, ExternalLink, Clock, Sparkles, MapPin, Users, ThumbsUp } from 'lucide-react'
 import { useNav } from '../nav'
 import { Card, CardHead, Button, Badge, Avatar, Segmented, yuan, useToast, cx, inputCls } from '../components/ui'
 import Cover from '../components/Cover'
@@ -8,6 +8,7 @@ import { city, dest } from '../data/destinations'
 import { estimateTransport, pickTransport, lodgingPlans, costFor } from '../utils/pricing'
 import { addDays, mmdd } from '../utils/date'
 import { useDecision } from './Destinations'
+import { makeItems } from '../data/mock'
 import type { PoiKind } from '../types'
 
 const KIND: Record<PoiKind, { label: string; tone: 'brand' | 'amber' | 'violet' | 'green' | 'blue' | 'slate' }> = {
@@ -17,7 +18,7 @@ const KIND: Record<PoiKind, { label: string; tone: 'brand' | 'amber' | 'violet' 
 const SECTIONS = [['cost', '花费'], ['weather', '天气'], ['transport', '交通'], ['stay', '住宿'], ['play', '玩法'], ['tips', '近况贴士']] as const
 
 export default function DestDetail({ id }: { id: string }) {
-  const { s, ranked, me, isLeader, lock, vote, myVotes } = useDecision()
+  const { s, up, ranked, me, isLeader, lock, vote, myVotes } = useDecision()
   const { go } = useNav()
   const toast = useToast()
   const d = dest(id)
@@ -67,6 +68,7 @@ export default function DestDetail({ id }: { id: string }) {
           {SECTIONS.map(([k, l]) => <button key={k} onClick={() => jump(k)} className="h-8 shrink-0 rounded-lg px-3 text-[13px] font-medium text-slate-600 hover:bg-slate-100 hover:text-ink">{l}</button>)}
           <div className="ml-auto flex shrink-0 gap-1.5 pl-2">
             <Button size="sm" variant={voted ? 'primary' : 'secondary'} onClick={() => vote(id)}>{voted ? <><Check size={14} />已投</> : '投一票'}</Button>
+            {(!s.locked || s.locked.destId === id) && <Button size="sm" variant="secondary" onClick={() => { if (!s.locked) up(x => { x.destId = id; x.items = makeItems(id) }); go('trip') }}><Wand2 size={14} />按预算规划</Button>}
             {isLeader && !s.locked && <Button size="sm" variant="dark" onClick={() => { lock(id, start, rank === 0); toast(`已定案：${d.name}`); go('trip') }}><ThumbsUp size={14} />定为目的地</Button>}
           </div>
         </div>

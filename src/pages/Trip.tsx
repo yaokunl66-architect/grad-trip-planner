@@ -10,11 +10,14 @@ import { makeItems } from '../data/mock'
 import { addDays, mmdd, weekday } from '../utils/date'
 import { haversine, transitHint } from '../utils/pricing'
 import { track } from '../utils/track'
+import Planner from './Planner'
+import { totals } from '../utils/planner'
 
 const WD = ['日', '一', '二', '三', '四', '五', '六']
 
 export default function Trip() {
-  const [tab, setTab] = useState<'plan' | 'prep'>('plan')
+  const { route } = useNav()
+  const [tab, setTab] = useState<'budget' | 'plan' | 'prep'>(route.destId === 'plan' ? 'plan' : 'budget')
   const { s } = useApp()
   const d = dest(s.destId)
   const start = s.locked?.startDate ?? s.startDate
@@ -24,9 +27,9 @@ export default function Trip() {
   return (
     <div>
       <PageHead title={<>{d.name}行程 {s.locked ? <Badge tone="green" className="ml-1 align-middle"><Lock size={11} />已定案</Badge> : <Badge tone="amber" className="ml-1 align-middle">草稿</Badge>}</>}
-        sub={`${mmdd(start)}–${mmdd(addDays(start, nDays - 1))} · ${nDays} 天 · 门票活动人均 ${yuan(per)}`}
-        action={<Segmented value={tab} onChange={setTab} items={[{ value: 'plan', label: '日程' }, { value: 'prep', label: <>准备 <span className="num text-muted">{prepDone}/{s.tasks.length}</span></> }]} />} />
-      {tab === 'plan' ? <Plan /> : <Prep />}
+        sub={`${mmdd(start)}–${mmdd(addDays(start, nDays - 1))} · ${nDays} 天 · ${s.plan?.destId === d.id ? `拼图人均 ${yuan(totals(d, s.plan.slots).total)}` : `门票活动人均 ${yuan(per)}`}`}
+        action={<Segmented value={tab} onChange={setTab} items={[{ value: 'budget', label: '预算拼图' }, { value: 'plan', label: '日程' }, { value: 'prep', label: <>准备 <span className="num text-muted">{prepDone}/{s.tasks.length}</span></> }]} />} />
+      {tab === 'budget' ? <Planner /> : tab === 'plan' ? <Plan /> : <Prep />}
     </div>
   )
 }

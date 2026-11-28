@@ -7,6 +7,7 @@ import { TripWeather } from '../components/Weather'
 import { dest, city } from '../data/destinations'
 import { steps, todos, type Todo } from '../utils/progress'
 import { costFor } from '../utils/pricing'
+import { totals } from '../utils/planner'
 import { balances, settle } from '../utils/settle'
 import { addDays, diffDays, mmdd } from '../utils/date'
 import { inviteText, reminderText } from '../utils/share'
@@ -41,10 +42,16 @@ export default function Home() {
     else go(t.page)
   }
   const ctaLabel = (t: Todo) => ({ rsvp: '确认参加', remind: '复制提醒', task: '标记完成', claim: '去认领', pay: '去结算', vote: '去投票', lock: '去定案' }[t.kind])
-  const seg = [
+  // 有预算拼图方案时，用方案的真实组合；否则用目的地估算
+  const pt = s.plan?.destId === d.id ? totals(d, s.plan.slots) : null
+  const seg = pt ? [
+    { k: '往返交通', v: cost.transport, c: 'bg-brand-500' }, { k: '住宿', v: pt.byCat.stay, c: 'bg-sky-400' }, { k: '餐饮', v: pt.byCat.food, c: 'bg-amber-400' },
+    { k: '门票', v: pt.byCat.sight, c: 'bg-teal-400' }, { k: '夜生活', v: pt.byCat.night, c: 'bg-violet-400' }, { k: '市内交通', v: pt.byCat.move, c: 'bg-slate-400' },
+  ] : [
     { k: '往返交通', v: cost.transport, c: 'bg-brand-500' }, { k: '住宿', v: cost.lodging, c: 'bg-sky-400' },
     { k: '门票活动', v: cost.activities, c: 'bg-amber-400' }, { k: '吃喝市内', v: cost.local, c: 'bg-violet-400' },
   ]
+  const myTotal = seg.reduce((a, x) => a + x.v, 0)
 
   return (
     <div className="space-y-5">
@@ -133,10 +140,10 @@ export default function Home() {
           </Card>
 
           <Card>
-            <CardHead icon={<PieChart size={18} />} title="我的人均花费" sub={`从${city(me.originId).name}出发 · 估算`} action={<Button variant="ghost" size="sm" onClick={() => go('dest', d.id)}>明细<ChevronRight size={14} /></Button>} />
-            <div className="num text-3xl font-semibold tracking-tight text-ink">{yuan(cost.total)}</div>
-            <div className="mt-1 text-[13px]">{cost.total <= me.budgetMax ? <span className="text-emerald-600">在你的预算 {yuan(me.budgetMin)}–{yuan(me.budgetMax)} 内</span> : <span className="text-rose-600">超出你的预算上限 {yuan(cost.total - me.budgetMax)}</span>}</div>
-            <div className="mt-4 flex h-2.5 overflow-hidden rounded-full">{seg.map(x => <div key={x.k} className={x.c} style={{ width: `${(x.v / cost.total) * 100}%` }} />)}</div>
+            <CardHead icon={<PieChart size={18} />} title="我的人均花费" sub={`从${city(me.originId).name}出发 · ${pt ? '按预算拼图方案' : '估算'}`} action={<Button variant="ghost" size="sm" onClick={() => go('trip')}>调预算<ChevronRight size={14} /></Button>} />
+            <div className="num text-3xl font-semibold tracking-tight text-ink">{yuan(myTotal)}</div>
+            <div className="mt-1 text-[13px]">{myTotal <= me.budgetMax ? <span className="text-emerald-600">在你的预算 {yuan(me.budgetMin)}–{yuan(me.budgetMax)} 内</span> : <span className="text-rose-600">超出你的预算上限 {yuan(myTotal - me.budgetMax)}</span>}</div>
+            <div className="mt-4 flex h-2.5 overflow-hidden rounded-full">{seg.map(x => <div key={x.k} className={x.c} style={{ width: `${(x.v / myTotal) * 100}%` }} />)}</div>
             <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[12px]">
               {seg.map(x => <div key={x.k} className="flex items-center justify-between gap-2"><span className="flex items-center gap-1.5 text-muted"><i className={cx('h-2 w-2 rounded-full', x.c)} />{x.k}</span><span className="num font-medium text-ink">{yuan(x.v)}</span></div>)}
             </div>

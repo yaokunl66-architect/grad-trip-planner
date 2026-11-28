@@ -39,5 +39,7 @@ export interface State {
   destId: string; startDate: string; items: Item[]; expenses: Expense[]; currentId: string
   locked: { destId: string; startDate: string; byRecommendation: boolean } | null
   tasks: Task[]; activity: Activity[]
+  /** 预算拼图方案：格子 → 选项 id */
+  plan?: { destId: string; slots: Record<string, string | null>; routeId?: string }
 }
 export interface Transfer { from: string; to: string; amount: number }
